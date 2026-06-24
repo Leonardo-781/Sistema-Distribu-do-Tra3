@@ -3,21 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NeoFace IoT - Simulador de Sistemas Distribuídos</title>
+    <title>NeoFace IoT - Central de Monitoramento & Simulador Concorrente</title>
     
     <!-- Importação de Fontes Premium do Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js CDN para Gráficos Realistas e Animados -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
         /* ==========================================================
            1. SISTEMA DE DESIGN & VARIÁVEIS (CSS PREMIUM)
            ========================================================== */
         :root {
-            --bg-color: #08090c;
-            --card-bg: rgba(17, 22, 34, 0.65);
-            --border-color: rgba(255, 255, 255, 0.08);
+            --bg-color: #06070a;
+            --card-bg: rgba(13, 17, 28, 0.7);
+            --border-color: rgba(255, 255, 255, 0.06);
             --primary: #00f2fe;
             --primary-glow: rgba(0, 242, 254, 0.35);
             --secondary: #7f00ff;
@@ -27,8 +30,8 @@
             --danger: #ff1744;
             --danger-glow: rgba(255, 23, 68, 0.35);
             --text-main: #f1f3f9;
-            --text-muted: #8b9bb4;
-            --terminal-bg: #030406;
+            --text-muted: #6e7d95;
+            --terminal-bg: #020305;
         }
 
         * {
@@ -44,8 +47,8 @@
             min-height: 100vh;
             overflow-x: hidden;
             background-image: 
-                radial-gradient(circle at 10% 20%, rgba(127, 0, 255, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.08) 0%, transparent 40%);
+                radial-gradient(circle at 5% 15%, rgba(127, 0, 255, 0.09) 0%, transparent 40%),
+                radial-gradient(circle at 95% 85%, rgba(0, 242, 254, 0.09) 0%, transparent 40%);
             background-attachment: fixed;
             padding: 20px;
         }
@@ -56,26 +59,23 @@
             height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.02);
+            background: rgba(255, 255, 255, 0.01);
         }
         ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.1);
             border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb:hover {
             background: var(--primary);
         }
 
-        /* ==========================================================
-           2. LAYOUT E SEÇÕES
-           ========================================================== */
         header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding-bottom: 20px;
+            padding-bottom: 15px;
             border-bottom: 1px solid var(--border-color);
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
 
         .logo-container h1 {
@@ -84,7 +84,7 @@
             background: linear-gradient(135deg, var(--primary), var(--secondary));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
         }
 
         .logo-container p {
@@ -94,8 +94,8 @@
         }
 
         .badge-connection {
-            background: rgba(0, 230, 118, 0.1);
-            border: 1px solid var(--success);
+            background: rgba(0, 230, 118, 0.08);
+            border: 1px solid rgba(0, 230, 118, 0.3);
             color: var(--success);
             padding: 6px 14px;
             border-radius: 30px;
@@ -121,16 +121,23 @@
             100% { transform: scale(0.9); opacity: 1; }
         }
 
-        /* Container Principal */
+        /* Grid Principal */
         .dashboard-grid {
             display: grid;
-            grid-template-columns: 1.1fr 0.9fr 1fr;
-            gap: 25px;
-            margin-bottom: 25px;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 20px;
+            margin-bottom: 20px;
         }
 
         @media (max-width: 1200px) {
-            .dashboard-grid {
+            .dashboard-grid, .bottom-grid {
                 grid-template-columns: 1fr;
             }
         }
@@ -141,16 +148,18 @@
             border: 1px solid var(--border-color);
             border-radius: 16px;
             padding: 20px;
-            backdrop-filter: blur(12px);
+            backdrop-filter: blur(16px);
             display: flex;
             flex-direction: column;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
         }
 
         .panel-title {
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 600;
-            margin-bottom: 18px;
+            margin-bottom: 15px;
             color: var(--text-main);
             display: flex;
             align-items: center;
@@ -160,12 +169,12 @@
         }
 
         /* ==========================================================
-           3. PAINEL ESQUERDO: DISPOSITIVOS E SIMULAÇÃO
+           2. PAINEL DE DISPOSITIVOS E SIMULAÇÃO
            ========================================================== */
         .sensor-controls {
             display: flex;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
 
         .btn {
@@ -184,7 +193,7 @@
         }
 
         .btn:hover {
-            transform: translateY(-2px);
+            transform: translateY(-1px);
             box-shadow: 0 4px 15px var(--secondary-glow);
         }
 
@@ -200,17 +209,23 @@
         }
 
         .sensors-container {
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 12px;
             max-height: 480px;
             overflow-y: auto;
             padding-right: 5px;
         }
 
+        @media (max-width: 600px) {
+            .sensors-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .sensor-node {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.04);
             border-radius: 12px;
             padding: 14px;
             transition: all 0.3s ease;
@@ -219,12 +234,12 @@
 
         .sensor-node:hover {
             border-color: rgba(0, 242, 254, 0.25);
-            background: rgba(255, 255, 255, 0.03);
+            background: rgba(255, 255, 255, 0.025);
         }
 
         .sensor-node.active-sending {
             border-color: var(--primary);
-            box-shadow: 0 0 10px rgba(0, 242, 254, 0.15);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.1);
             background: rgba(0, 242, 254, 0.02);
         }
 
@@ -236,19 +251,20 @@
         }
 
         .sensor-id {
-            font-weight: 600;
+            font-weight: 700;
             font-size: 0.95rem;
             color: var(--primary);
         }
 
         .sensor-status-label {
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             padding: 2px 8px;
             border-radius: 4px;
-            font-weight: 500;
+            font-weight: 600;
+            text-transform: uppercase;
         }
 
-        .status-idle { background: rgba(139, 155, 180, 0.15); color: var(--text-muted); }
+        .status-idle { background: rgba(110, 125, 149, 0.15); color: var(--text-muted); }
         .status-waiting { background: rgba(255, 23, 68, 0.15); color: var(--danger); }
         .status-sending { background: rgba(0, 242, 254, 0.15); color: var(--primary); }
         .status-done { background: rgba(0, 230, 118, 0.15); color: var(--success); }
@@ -261,28 +277,30 @@
         }
 
         .data-box {
-            background: rgba(0, 0, 0, 0.2);
-            padding: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px 8px;
             border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.02);
         }
 
         .data-label {
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             color: var(--text-muted);
             text-transform: uppercase;
+            font-weight: 600;
         }
 
         .data-value {
             font-family: 'Fira Code', monospace;
-            font-weight: 600;
+            font-weight: 700;
             margin-top: 2px;
+            color: var(--text-main);
         }
 
         .progress-bar-container {
             width: 100%;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.05);
+            height: 3px;
+            background: rgba(255, 255, 255, 0.04);
             border-radius: 10px;
             margin-top: 10px;
             overflow: hidden;
@@ -296,29 +314,42 @@
         }
 
         /* ==========================================================
-           4. PAINEL CENTRAL: CONTROLE DE THREADS E LOCKS
+           3. PAINEL DE CONTROLES DE SINCRONIZAÇÃO E LOCK
            ========================================================== */
+        .sync-row {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .sync-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .lock-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
             border-radius: 12px;
-            padding: 25px;
-            margin-bottom: 20px;
+            padding: 15px;
             text-align: center;
+            transition: all 0.3s ease;
         }
 
         .lock-icon-wrapper {
-            font-size: 3rem;
-            margin-bottom: 12px;
+            font-size: 2.2rem;
+            margin-bottom: 6px;
             transition: all 0.3s ease;
         }
 
         .lock-status-text {
-            font-size: 1.1rem;
+            font-size: 0.9rem;
             font-weight: 700;
             letter-spacing: 0.5px;
         }
@@ -335,28 +366,22 @@
         .thread-visualizer-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            margin-top: 10px;
-            max-height: 250px;
+            gap: 8px;
+            max-height: 140px;
             overflow-y: auto;
+            padding-right: 5px;
         }
 
         .thread-node {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 14px;
+            padding: 8px 12px;
             border-radius: 8px;
             font-family: 'Fira Code', monospace;
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            animation: slideIn 0.3s ease;
-        }
-
-        @keyframes slideIn {
-            from { transform: translateY(10px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
+            border: 1px solid rgba(255, 255, 255, 0.04);
         }
 
         .thread-tag {
@@ -365,67 +390,81 @@
         }
 
         .thread-state {
-            padding: 2px 6px;
+            padding: 1px 6px;
             border-radius: 4px;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
         }
 
         .state-running { background: rgba(0, 230, 118, 0.15); color: var(--success); }
         .state-waiting { background: rgba(255, 23, 68, 0.15); color: var(--danger); }
 
         /* ==========================================================
-           5. PAINEL DIREITO: CONSOLE RETRO DO SERVIDOR
+           4. VISUALIZAÇÃO GRÁFICA REAL-TIME
+           ========================================================== */
+        .chart-wrapper {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            padding: 10px 15px;
+            height: 230px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================
+           5. PAINEL DE CONSOLE RETRO CRT
            ========================================================== */
         .terminal-container {
             background-color: var(--terminal-bg);
-            border: 1px solid rgba(0, 242, 254, 0.2);
+            border: 1px solid rgba(0, 242, 254, 0.15);
             border-radius: 12px;
-            padding: 15px;
+            padding: 18px;
             font-family: 'Fira Code', monospace;
-            font-size: 0.82rem;
-            line-height: 1.4;
+            font-size: 0.8rem;
+            line-height: 1.35;
             color: #b9fffc;
-            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8), 0 4px 20px rgba(0, 242, 254, 0.05);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.9), 0 4px 20px rgba(0, 242, 254, 0.03);
             height: 380px;
             overflow-y: auto;
             white-space: pre-wrap;
             position: relative;
         }
 
+        /* Linhas CRT e Flicker */
         .terminal-container::before {
             content: "";
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
             background-size: 100% 4px, 6px 100%;
             pointer-events: none;
+            z-index: 10;
         }
 
         /* ==========================================================
-           6. PAINEL DE LOGS DO SISTEMA (CONECTIVIDADE/LOCKS)
+           6. LOGS DO SISTEMA E RODAPÉ TEÓRICO
            ========================================================== */
-        .system-logs-card {
-            margin-top: 25px;
-        }
-
         .logs-window {
-            background-color: #0b0d13;
-            border: 1px solid var(--border-color);
+            background-color: #050608;
+            border: 1px solid rgba(255, 255, 255, 0.04);
             border-radius: 8px;
-            padding: 15px;
+            padding: 12px;
             font-family: 'Fira Code', monospace;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            height: 150px;
+            font-size: 0.8rem;
+            color: #8fa0be;
+            height: 140px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
         }
 
         .log-entry {
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
 
         .log-ts {
@@ -438,22 +477,19 @@
         .log-text-lock { color: #ffd600; }
         .log-text-thread { color: #ae81ff; }
 
-        /* ==========================================================
-           7. ABA DE INFORMAÇÕES ACADÊMICAS
-           ========================================================== */
         .theory-section {
-            margin-top: 25px;
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: 16px;
-            padding: 25px;
+            padding: 22px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
         }
 
         .tabs-header {
             display: flex;
             gap: 15px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 15px;
         }
 
         .tab-btn {
@@ -461,9 +497,9 @@
             border: none;
             color: var(--text-muted);
             font-family: inherit;
-            font-size: 1rem;
+            font-size: 0.95rem;
             font-weight: 600;
-            padding: 10px 5px;
+            padding: 8px 4px;
             cursor: pointer;
             border-bottom: 2px solid transparent;
             transition: all 0.3s ease;
@@ -476,8 +512,8 @@
 
         .tab-content {
             display: none;
-            line-height: 1.6;
-            font-size: 0.95rem;
+            line-height: 1.55;
+            font-size: 0.92rem;
         }
 
         .tab-content.active {
@@ -497,12 +533,12 @@
         }
 
         .code-block-visual {
-            background: #020304;
-            padding: 15px;
+            background: #020305;
+            padding: 12px;
             border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.04);
             font-family: 'Fira Code', monospace;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             overflow-x: auto;
             color: #d1d5db;
         }
@@ -518,70 +554,79 @@
     <!-- CABEÇALHO DA CENTRAL -->
     <header>
         <div class="logo-container">
-            <h1>NeoFace Central IoT Dashboard</h1>
-            <p>Laboratório de Redes e Sistemas Distribuídos - Simulador Interativo Concorrente</p>
+            <h1>Central de Monitoramento IoT - NeoFace</h1>
+            <p>Laboratório de Sistemas Distribuídos e Redes de Computadores</p>
         </div>
         <div class="badge-connection">
             <span class="pulse-dot"></span>
-            <span>SERVIDOR ONLINE (SOCKET TCP: PORTA 65432)</span>
+            <span>SOCKET TCP ONLINE (PORTA 65432)</span>
         </div>
     </header>
 
-    <!-- GRID PRINCIPAL DE PAINÉIS -->
-    <main class="dashboard-grid">
+    <!-- GRID SUPERIOR: SENSORES E CONTROLES -->
+    <div class="dashboard-grid">
 
-        <!-- PAINEL ESQUERDO: CONTROLADOR DE DISPOSITIVOS -->
+        <!-- PAINEL ESQUERDO: DISPOSITIVOS IoT -->
         <section class="panel-card">
             <div class="panel-title">
-                <span>Dispositivos Sensores IoT</span>
-                <span style="font-size: 0.8rem; color: var(--text-muted);">Simulador de Clientes TCP</span>
+                <span>Dispositivos IoT Simulação</span>
+                <div class="sensor-controls">
+                    <button class="btn" style="padding: 6px 12px; font-size: 0.85rem;" onclick="addSensor()">➕ Novo Sensor</button>
+                    <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;" onclick="triggerAllSensors()">⚡ Disparar Todos</button>
+                </div>
             </div>
             
-            <div class="sensor-controls">
-                <button class="btn" onclick="addSensor()">➕ Novo Sensor</button>
-                <button class="btn btn-outline" onclick="triggerAllSensors()">⚡ Disparar Todos</button>
-            </div>
-
             <div class="sensors-container" id="sensors-container">
-                <!-- Sensores serão injetados dinamicamente via JS -->
+                <!-- Sensores serão injetados aqui -->
             </div>
         </section>
 
-        <!-- PAINEL CENTRAL: THREADS E EXCLUSÃO MÚTUA (LOCK) -->
+        <!-- PAINEL DIREITO: MONITOR DE SINCRONIZAÇÃO E GRÁFICO -->
         <section class="panel-card">
             <div class="panel-title">
-                <span>Zona Crítica & Sincronização</span>
-                <span style="font-size: 0.8rem; color: var(--text-muted);">threading.Lock</span>
+                <span>Controle de Concorrência & Exclusão Mútua</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted);" id="thread-count">0 Threads Ativas</span>
             </div>
 
-            <div class="lock-container" id="lock-container">
-                <div class="lock-icon-wrapper" id="lock-icon">🔓</div>
-                <div class="lock-status-text lock-free" id="lock-status">LOCK DISPONÍVEL</div>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;" id="lock-owner">
-                    Nenhuma Thread na Zona Crítica
-                </p>
+            <div class="sync-row">
+                <!-- Estado do Lock -->
+                <div class="lock-container" id="lock-container">
+                    <div class="lock-icon-wrapper" id="lock-icon">🔓</div>
+                    <div class="lock-status-text lock-free" id="lock-status">LOCK LIVRE</div>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: block;" id="lock-owner">
+                        Sem atividade crítica
+                    </span>
+                </div>
+
+                <!-- Lista de Threads Ativas -->
+                <div class="thread-visualizer-list" id="thread-list">
+                    <p id="no-threads-msg" style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 25px; width: 100%;">
+                        Nenhum cliente conectado
+                    </p>
+                </div>
             </div>
 
-            <div class="panel-title" style="margin-top: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px;">
-                <span>Threads Dedicadas Ativas</span>
-                <span style="font-size: 0.8rem; color: var(--text-muted);" id="thread-count">0 Threads</span>
+            <!-- Gráfico Real-time da Central -->
+            <div class="panel-title" style="margin-top: 5px; margin-bottom: 10px;">
+                <span>Histórico de Temperatura (°C) em Tempo Real</span>
+                <span style="font-size: 0.75rem; color: var(--primary);">Chart.js Engine</span>
             </div>
-
-            <div class="thread-visualizer-list" id="thread-list">
-                <!-- Threads de conexão injetadas aqui -->
-                <p id="no-threads-msg" style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 20px;">
-                    Sem clientes ativos no momento...
-                </p>
+            <div class="chart-wrapper">
+                <canvas id="iotRealtimeChart"></canvas>
             </div>
         </section>
 
-        <!-- PAINEL DIREITO: CENTRAL DE MONITORAMENTO (CONSOLE DO SERVIDOR) -->
+    </div>
+
+    <!-- GRID INFERIOR: CONSOLE E LOGS -->
+    <div class="bottom-grid">
+
+        <!-- CONSOLE DO SERVIDOR PYTHON -->
         <section class="panel-card">
             <div class="panel-title">
-                <span>Console da Central NeoFace</span>
-                <span style="font-size: 0.8rem; color: var(--primary);">server.py terminal view</span>
+                <span>Terminal da Central (Console Python)</span>
+                <span style="font-size: 0.75rem; color: var(--primary); font-family: 'Fira Code', monospace;">stdout: server.py</span>
             </div>
-
             <div class="terminal-container" id="server-terminal">
 =====================================================================
               CENTRAL DE MONITORAMENTO IoT - NEOFACE                
@@ -597,39 +642,37 @@ Sensor ID       | Temp (°C)  | Umidade (%) | Última Atualização
             </div>
         </section>
 
-    </main>
-
-    <!-- PAINEL INFERIOR: LOGS INTERNOS DE REDE E SYNC -->
-    <section class="panel-card system-logs-card">
-        <div class="panel-title">
-            <span>Logs Internos de Sincronização & Rede</span>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Depuração de Concorrência em Tempo Real</span>
-        </div>
-        <div class="logs-window" id="logs-window">
-            <div class="log-entry">
-                <span class="log-ts">[13:50:42]</span>
-                <span class="log-text-thread">[Sistema] Simulador Inicializado. Adicione sensores no painel esquerdo para iniciar os envios TCP.</span>
+        <!-- LOGS DE DEPURAÇÃO DO FLUXO -->
+        <section class="panel-card">
+            <div class="panel-title">
+                <span>Logs de Depuração de Rede</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Sincronização & Rede TCP</span>
             </div>
-        </div>
-    </section>
+            <div class="logs-window" id="logs-window">
+                <div class="log-entry">
+                    <span class="log-ts">[14:26:21]</span>
+                    <span class="log-text-thread">[Sistema] Painel de Monitoramento NeoFace inicializado. Adicione sensores acima para iniciar.</span>
+                </div>
+            </div>
+        </section>
 
-    <!-- ABAS TEÓRICAS DE EXPLICAÇÃO ACADÊMICA -->
+    </div>
+
+    <!-- SEÇÃO TEÓRICA -->
     <section class="theory-section">
         <div class="tabs-header">
-            <button class="tab-btn active" onclick="switchTab(event, 'teoria-threads')">🧵 Threads por Cliente</button>
-            <button class="tab-btn" onclick="switchTab(event, 'teoria-lock')">🔒 Zona Crítica (Lock)</button>
-            <button class="tab-btn" onclick="switchTab(event, 'teoria-json')">📦 Comunicação JSON/TCP</button>
+            <button class="tab-btn active" onclick="switchTab(event, 'teoria-threads')">🧵 Threads do Servidor</button>
+            <button class="tab-btn" onclick="switchTab(event, 'teoria-lock')">🔒 Locks e Zona Crítica</button>
+            <button class="tab-btn" onclick="switchTab(event, 'teoria-json')">📦 Formato de Rede (JSON)</button>
         </div>
 
-        <!-- CONTEÚDO THREADS -->
         <div class="tab-content active" id="teoria-threads">
             <div class="theory-grid">
                 <div>
-                    <h3 style="color: var(--primary); margin-bottom: 10px;">Como funciona o Servidor Concorrente?</h3>
-                    <p style="margin-bottom: 12px;">Em redes, um servidor TCP tradicional que atende apenas uma requisição por vez sofre de bloqueios. Se um cliente demora a responder, o servidor fica indisponível para todos os outros sensores da rede.</p>
-                    <p style="margin-bottom: 12px;">Para resolver isso, o script <code style="color: var(--primary);">server.py</code> adota uma arquitetura <strong>Multithreaded</strong>. Sempre que o loop principal recebe uma nova conexão cliente através de <code style="color: var(--primary);">server_socket.accept()</code>, ele delega a comunicação a uma nova Thread:</p>
+                    <h3 style="color: var(--primary); margin-bottom: 8px;">Concorrência Multithreaded</h3>
+                    <p style="margin-bottom: 10px;">Para suportar múltiplos dispositivos IoT enviando leituras de forma simultânea e assíncrona, o servidor em Python cria uma linha de execução (`threading.Thread`) para cada novo cliente aceito no socket TCP.</p>
                     <pre class="code-block-visual">
-<span class="highlight-comment"># Criando a Thread dedicada no python:</span>
+<span class="highlight-comment"># Criando a Thread por cliente no python:</span>
 client_thread = threading.Thread(
     target=handle_client,
     args=(client_socket, client_address),
@@ -639,83 +682,157 @@ client_thread.start()
                     </pre>
                 </div>
                 <div>
-                    <h3 style="color: var(--secondary); margin-bottom: 10px;">O que a simulação visualiza:</h3>
-                    <p style="margin-bottom: 12px;">Ao clicar em <strong>"Novo Sensor"</strong>, você cria uma simulação que inicia uma conexão TCP fictícia. Imediatamente o painel central exibe uma nova "Thread" sendo inicializada pelo servidor.</p>
-                    <p style="margin-bottom: 12px;">Essas Threads executam concorrentemente. Na sua gravação de vídeo, você poderá mostrar que mesmo havendo múltiplos sensores mandando dados ao mesmo tempo, cada um possui sua própria linha de execução paralela no servidor, provando a ausência de gargalos ou bloqueios na rede TCP.</p>
+                    <h3 style="color: var(--secondary); margin-bottom: 8px;">Por que isso é necessário?</h3>
+                    <p style="margin-bottom: 10px;">Em sistemas distribuídos, se o servidor rodasse em uma única thread, uma conexão lenta ou travada (por exemplo, durante um `time.sleep()`) bloquearia o servidor por completo, impedindo que qualquer outro sensor na rede conseguisse se comunicar.</p>
                 </div>
             </div>
         </div>
 
-        <!-- CONTEÚDO LOCK -->
         <div class="tab-content" id="teoria-lock">
             <div class="theory-grid">
                 <div>
-                    <h3 style="color: var(--danger); margin-bottom: 10px;">Condições de Corrida e Sincronização</h3>
-                    <p style="margin-bottom: 12px;">No Python, todas as threads compartilham a mesma memória do processo pai. O recurso compartilhado aqui é o dicionário de sensores em memória <code style="color: var(--primary);">sensors_database</code>.</p>
-                    <p style="margin-bottom: 12px;">Se duas threads tentassem inserir dados no dicionário e renderizar a tela de saída exatamente no mesmo milissegundo, os dados poderiam ser corrompidos ou o terminal misturaria as linhas (caracteres embaralhados).</p>
-                    <p style="margin-bottom: 12px;">Para garantir a integridade dos dados, nós usamos um Lock. Uma thread deve adquirir o Lock antes de entrar na <strong>Zona Crítica</strong> e liberá-lo ao terminar:</p>
+                    <h3 style="color: var(--danger); margin-bottom: 8px;">Locks e Condições de Corrida</h3>
+                    <p style="margin-bottom: 10px;">Todas as Threads de conexão compartilham a mesma memória do servidor. O dicionário de dados em memória (`sensors_database`) é o nosso recurso compartilhado.</p>
+                    <p style="margin-bottom: 10px;">Quando múltiplos clientes atualizam e leem esse dicionário ao mesmo tempo, pode ocorrer uma **Race Condition**. O `threading.Lock` funciona como uma barreira que garante exclusão mútua na Zona Crítica:</p>
                     <pre class="code-block-visual">
-<span class="highlight-comment"># Zona Crítica protegida por Lock no python:</span>
+<span class="highlight-comment"># Uso do Lock com gerenciador de contexto:</span>
 <span class="highlight-keyword">with</span> db_lock:
-    sensors_database[sensor_id] = {
-        <span class="highlight-string">"temperature"</span>: temperature,
-        <span class="highlight-string">"humidity"</span>: humidity
-    }
-    render_dashboard() <span class="highlight-comment"># Exibe a tabela na tela</span>
+    sensors_database[sensor_id] = payload
+    render_dashboard() <span class="highlight-comment"># Atualiza o painel</span>
                     </pre>
                 </div>
                 <div>
-                    <h3 style="color: var(--success); margin-bottom: 10px;">Comportamento Visível no Simulador:</h3>
-                    <p style="margin-bottom: 12px;">O painel central de Sincronização ilustra o comportamento do Lock. Quando um sensor envia um dado, sua respectiva Thread adquire o Lock. O cadeado fecha e fica vermelho (<strong style="color: var(--danger);">LOCK ACQUIRED</strong>).</p>
-                    <p style="margin-bottom: 12px;">Se outro sensor tentar atualizar a memória ao mesmo tempo, ele entra no estado <strong style="color: var(--danger);">WAITING LOCK</strong> (esperando o lock ser liberado). Assim que a primeira thread sai da Zona Crítica, o Lock é repassado imediatamente para a próxima thread da fila, garantindo concorrência segura!</p>
+                    <h3 style="color: var(--success); margin-bottom: 8px;">O Lock Visualizado na Prática</h3>
+                    <p style="margin-bottom: 10px;">Observe que quando múltiplos sensores disparam juntos, o painel de Sincronização gerencia a fila. A thread que possui o lock atualiza a base e desenha no console, enquanto as demais são marcadas como `Aguardando Lock`. Isso garante a consistência das leituras exibidas.</p>
                 </div>
             </div>
         </div>
 
-        <!-- CONTEÚDO JSON -->
         <div class="tab-content" id="teoria-json">
             <div class="theory-grid">
                 <div>
-                    <h3 style="color: var(--primary); margin-bottom: 10px;">Comunicação via JSON sob TCP</h3>
-                    <p style="margin-bottom: 12px;">A comunicação utiliza soquetes stream (TCP), que garante que os pacotes cheguem em ordem e sem perdas. O cliente serializa os dados estruturados do sensor em uma string no formato JSON antes de transmitir pela rede.</p>
+                    <h3 style="color: var(--primary); margin-bottom: 8px;">Troca de Mensagens Confiável (TCP + JSON)</h3>
+                    <p style="margin-bottom: 10px;">A comunicação de rede utiliza sockets stream baseados em TCP. A serialização em JSON padroniza os dados estruturados de temperatura e umidade para transmissão binária segura pela rede.</p>
                     <pre class="code-block-visual">
-<span class="highlight-comment"># Cliente envia o pacote serializado:</span>
+<span class="highlight-comment"># Envio estruturado do cliente simulador:</span>
 payload = {
     <span class="highlight-string">"sensor_id"</span>: sensor_id,
     <span class="highlight-string">"temperature"</span>: 24.5,
-    <span class="highlight-string">"humidity"</span>: 60.0
+    <span class="highlight-string">"humidity"</span>: 60.0,
+    <span class="highlight-string">"timestamp"</span>: <span class="highlight-string">"14:26:21"</span>
 }
-message = json.dumps(payload).encode(<span class="highlight-string">'utf-8'</span>)
-client_socket.sendall(message)
+client_socket.sendall(json.dumps(payload).encode(<span class="highlight-string">'utf-8'</span>))
                     </pre>
                 </div>
                 <div>
-                    <h3 style="color: var(--success); margin-bottom: 10px;">Mecanismo de Confirmação (Ack)</h3>
-                    <p style="margin-bottom: 12px;">Como especificado no trabalho, o protocolo cliente-servidor implementa controle de resposta. Após cada envio, o cliente bloqueia aguardando uma resposta de confirmação de recebimento:</p>
-                    <pre class="code-block-visual">
-<span class="highlight-comment"># Servidor processa e responde ao cliente:</span>
-response = {
-    <span class="highlight-string">"status"</span>: <span class="highlight-string">"success"</span>,
-    <span class="highlight-string">"message"</span>: <span class="highlight-string">"Leitura recebida com sucesso."</span>
-}
-client_socket.sendall(json.dumps(response).encode(<span class="highlight-string">'utf-8'</span>))
-                    </pre>
-                    <p style="margin-bottom: 12px;">Isso garante um fluxo síncrono e confiável entre as partes.</p>
+                    <h3 style="color: var(--success); margin-bottom: 8px;">Mensagens de Confirmação (Ack)</h3>
+                    <p style="margin-bottom: 10px;">O protocolo cliente-servidor exige que após enviar um JSON, o cliente aguarde uma resposta de sucesso do servidor antes de realizar a próxima leitura. Isso impede perdas ou sobrecarga de buffer na comunicação.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- ==========================================================
-       8. MOTOR DE SIMULAÇÃO (JAVASCRIPT INTERNO)
-       ========================================================== -->
+    <!-- MOTOR DE SIMULAÇÃO EM JAVASCRIPT -->
     <script>
-        // --- Bancos de Dados Virtuais (Simulando o estado na RAM do Servidor) ---
-        const virtualSensorsDatabase = {};
-        let threadCounter = 0;
-        let sensorCounter = 0;
+        // --- Configuração do Chart.js ---
+        const ctx = document.getElementById('iotRealtimeChart').getContext('2d');
+        const maxDataPoints = 12;
+        
+        const chartData = {
+            labels: [],
+            datasets: []
+        };
 
-        // --- Mutex Virtual (Simulando threading.Lock no Navegador) ---
+        const realtimeChart = new Chart(ctx, {
+            type: 'line',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#8fa0be',
+                            font: { family: 'Outfit', size: 11 }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                        ticks: { color: '#6e7d95', font: { family: 'Fira Code', size: 9 } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                        ticks: { color: '#6e7d95', font: { family: 'Fira Code', size: 9 } }
+                    }
+                }
+            }
+        });
+
+        // Cores padrão para as linhas dos sensores no gráfico
+        const sensorColors = [
+            { border: '#00f2fe', bg: 'rgba(0, 242, 254, 0.1)' },
+            { border: '#7f00ff', bg: 'rgba(127, 0, 255, 0.1)' },
+            { border: '#00e676', bg: 'rgba(0, 230, 118, 0.1)' },
+            { border: '#ff9100', bg: 'rgba(255, 145, 0, 0.1)' },
+            { border: '#ff1744', bg: 'rgba(255, 23, 68, 0.1)' },
+            { border: '#e040fb', bg: 'rgba(224, 64, 251, 0.1)' }
+        ];
+
+        function addDatasetForSensor(sensorId) {
+            const index = chartData.datasets.length % sensorColors.length;
+            const colors = sensorColors[index];
+            
+            const newDataset = {
+                label: sensorId,
+                data: [],
+                borderColor: colors.border,
+                backgroundColor: colors.bg,
+                borderWidth: 2,
+                pointRadius: 3,
+                tension: 0.25,
+                fill: false
+            };
+            chartData.datasets.push(newDataset);
+            realtimeChart.update();
+        }
+
+        function removeDatasetForSensor(sensorId) {
+            chartData.datasets = chartData.datasets.filter(d => d.label !== sensorId);
+            realtimeChart.update();
+        }
+
+        function pushChartData(sensorId, temperature, timestamp) {
+            if (!chartData.labels.includes(timestamp)) {
+                chartData.labels.push(timestamp);
+                if (chartData.labels.length > maxDataPoints) {
+                    chartData.labels.shift();
+                }
+            }
+
+            let dataset = chartData.datasets.find(d => d.label === sensorId);
+            if (!dataset) {
+                addDatasetForSensor(sensorId);
+                dataset = chartData.datasets.find(d => d.label === sensorId);
+            }
+
+            const labelIndex = chartData.labels.indexOf(timestamp);
+            
+            while (dataset.data.length < chartData.labels.length - 1) {
+                dataset.data.push(null);
+            }
+            
+            dataset.data.push(temperature);
+            
+            if (dataset.data.length > maxDataPoints) {
+                dataset.data.shift();
+            }
+
+            realtimeChart.update();
+        }
+
+        // --- Mutex Virtual para Simulação de Locks ---
         class VirtualLock {
             constructor() {
                 this.isLocked = false;
@@ -727,7 +844,6 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
                 if (this.isLocked) {
                     updateThreadState(threadId, "Aguardando Lock", "waiting");
                     logSystem(`[Lock] Thread-Dedicated-${threadId} bloqueada aguardando liberação do Lock...`, "lock");
-                    
                     return new Promise((resolve) => {
                         this.waitingQueue.push({ threadId, resolve });
                     });
@@ -760,11 +876,12 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
         }
 
         const dbLock = new VirtualLock();
+        const virtualSensorsDatabase = {};
+        let threadCounter = 0;
+        let sensorCounter = 0;
 
-        // --- Função Auxiliar de Delay (Simulando sleep() e tempo de rede) ---
         const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-        // --- Registro de Logs no Terminal Inferior ---
         function logSystem(text, type = "info") {
             const logsWindow = document.getElementById("logs-window");
             const entry = document.createElement("div");
@@ -784,7 +901,6 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             logsWindow.scrollTop = logsWindow.scrollHeight;
         }
 
-        // --- Atualização Visual do Painel de Lock ---
         function updateLockUI(isLocked, threadId) {
             const icon = document.getElementById("lock-icon");
             const status = document.getElementById("lock-status");
@@ -793,22 +909,21 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
 
             if (isLocked) {
                 icon.innerText = "🔒";
-                status.innerText = "LOCK ADQUIRIDO (Zona Crítica)";
+                status.innerText = "LOCK BLOQUEADO";
                 status.className = "lock-status-text lock-locked";
-                owner.innerText = `Thread-Dedicated-${threadId} gravando dados na memória.`;
+                owner.innerText = `Uso por Thread-${threadId}`;
                 container.style.borderColor = "var(--danger)";
                 container.style.boxShadow = "0 0 15px var(--danger-glow)";
             } else {
                 icon.innerText = "🔓";
-                status.innerText = "LOCK DISPONÍVEL";
+                status.innerText = "LOCK LIVRE";
                 status.className = "lock-status-text lock-free";
-                owner.innerText = "Nenhuma Thread na Zona Crítica";
+                owner.innerText = "Sem atividade crítica";
                 container.style.borderColor = "rgba(255, 255, 255, 0.05)";
                 container.style.boxShadow = "none";
             }
         }
 
-        // --- Adicionar Novo Sensor Fictício no Painel Esquerdo ---
         function addSensor() {
             sensorCounter++;
             const sensorId = `Sensor_${String(sensorCounter).padStart(2, '0')}`;
@@ -832,23 +947,23 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
                         <div class="data-value" id="val-hum-${sensorId}">--.- %</div>
                     </div>
                 </div>
-                <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
-                    <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.8rem;" id="btn-env-${sensorId}" onclick="simulateSensorCommunication('${sensorId}')">⚡ Enviar Leituras (3x)</button>
-                    <span style="font-size: 0.8rem; color: var(--text-muted);" id="counter-${sensorId}">Leituras: 0/3</span>
+                <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.72rem;" id="btn-env-${sensorId}" onclick="simulateSensorCommunication('${sensorId}')">⚡ Enviar (3x)</button>
+                    <span style="font-size: 0.72rem; color: var(--text-muted);" id="counter-${sensorId}">0/3</span>
                 </div>
                 <div class="progress-bar-container">
                     <div class="progress-bar-fill" id="progress-${sensorId}"></div>
                 </div>
             `;
             container.appendChild(div);
-            logSystem(`[Sistema] Novo dispositivo sensor registrado localmente: ${sensorId}`);
+            addDatasetForSensor(sensorId);
+            logSystem(`[Sistema] Novo dispositivo sensor registrado: ${sensorId}`);
         }
 
-        // --- Disparar Comunicação de Todos os Sensores Criados ---
         function triggerAllSensors() {
             const buttons = document.querySelectorAll("[id^='btn-env-']");
             if (buttons.length === 0) {
-                logSystem("[Sistema] Nenhum sensor disponível para simulação. Adicione alguns sensores antes!");
+                logSystem("[Sistema] Nenhum sensor para disparar. Adicione novos sensores primeiro!");
                 return;
             }
             buttons.forEach(btn => {
@@ -858,7 +973,6 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             });
         }
 
-        // --- Atualização de Estado das Threads Ativas no HTML ---
         function addThreadUI(threadId, sensorId) {
             document.getElementById("no-threads-msg").style.display = "none";
             const list = document.getElementById("thread-list");
@@ -872,7 +986,7 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             list.appendChild(div);
             
             const total = document.querySelectorAll(".thread-node").length;
-            document.getElementById("thread-count").innerText = `${total} Thread${total > 1 ? 's' : ''}`;
+            document.getElementById("thread-count").innerText = `${total} Thread${total > 1 ? 's' : ''} Ativa${total > 1 ? 's' : ''}`;
         }
 
         function updateThreadState(threadId, text, className) {
@@ -888,14 +1002,13 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             if (node) node.remove();
 
             const total = document.querySelectorAll(".thread-node").length;
-            document.getElementById("thread-count").innerText = `${total} Thread${total > 1 ? 's' : ''}`;
+            document.getElementById("thread-count").innerText = `${total} Thread${total > 1 ? 's' : ''} Ativa${total > 1 ? 's' : ''}`;
             
             if (total === 0) {
                 document.getElementById("no-threads-msg").style.display = "block";
             }
         }
 
-        // --- Renderização da Tabela Estilo Terminal do Servidor (server.py) ---
         function updateServerTerminal() {
             const terminal = document.getElementById("server-terminal");
             const now = new Date();
@@ -929,59 +1042,51 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             terminal.innerText = output;
         }
 
-        // --- Simulação Assíncrona Completa de um Cliente TCP enviando 3 Leituras ---
         async function simulateSensorCommunication(sensorId) {
-            // Desabilita os botões e altera estados para "Conectando/Enviando"
             const sendBtn = document.getElementById(`btn-env-${sensorId}`);
             const statusLbl = document.getElementById(`status-label-${sensorId}`);
             const progressFill = document.getElementById(`progress-${sensorId}`);
             const counterLbl = document.getElementById(`counter-${sensorId}`);
             
             sendBtn.disabled = true;
-            statusLbl.innerText = "Conectando TCP";
+            statusLbl.innerText = "Conectando";
             statusLbl.className = "sensor-status-label status-sending";
             
             const node = document.getElementById(`node-${sensorId}`);
             node.classList.add("active-sending");
 
-            // Criação da Thread no Servidor (Gerando ID único para a Thread)
             threadCounter++;
             const currentThreadId = threadCounter;
             
             logSystem(`[Rede] Solicitação de conexão TCP recebida de ${sensorId}.`, "connect");
-            await delay(400); // Latência de rede ao abrir conexão
+            await delay(400);
             
-            logSystem(`[Server] Novo cliente aceito. Dedicando Thread-Dedicated-${currentThreadId} para gerenciar esta conexão.`, "thread");
+            logSystem(`[Server] Conexão aceita. Thread-Dedicated-${currentThreadId} iniciada.`, "thread");
             addThreadUI(currentThreadId, sensorId);
             
-            // Loop de 3 Leituras (Idêntico ao client.py)
             const totalLeituras = 3;
             for (let i = 1; i <= totalLeituras; i++) {
-                statusLbl.innerText = `Enviando ${i}/3`;
+                statusLbl.innerText = `Envio ${i}/3`;
                 statusLbl.className = "sensor-status-label status-sending";
                 
-                // Gera os dados fictícios
                 const temperature = 20 + Math.random() * 15;
                 const humidity = 40 + Math.random() * 45;
                 
-                // Atualiza visualização local no sensor
                 document.getElementById(`val-temp-${sensorId}`).innerText = `${temperature.toFixed(1)} °C`;
                 document.getElementById(`val-hum-${sensorId}`).innerText = `${humidity.toFixed(1)} %`;
-                counterLbl.innerText = `Leituras: ${i}/${totalLeituras}`;
+                counterLbl.innerText = `${i}/${totalLeituras}`;
                 progressFill.style.width = `${(i / totalLeituras) * 100}%`;
                 
-                logSystem(`[Rede] Sensor ${sensorId} enviou pacote JSON: Temp=${temperature.toFixed(1)}°C Umid=${humidity.toFixed(1)}%`);
+                logSystem(`[Rede] ${sensorId} transmitiu JSON de dados.`);
                 
-                // Thread do Servidor recebe a mensagem e solicita o LOCK
-                updateThreadState(currentThreadId, "Aguardando Lock", "waiting");
-                statusLbl.innerText = "Aguardando Lock";
+                updateThreadState(currentThreadId, "Espera Lock", "waiting");
+                statusLbl.innerText = "Espera Lock";
                 statusLbl.className = "sensor-status-label status-waiting";
                 
-                // Tenta adquirir o LOCK (Zona Crítica)
+                // Zona Crítica (Lock)
                 await dbLock.acquire(currentThreadId);
                 
-                // Na zona crítica, faz a gravação na RAM
-                statusLbl.innerText = "Processando (Zona Crítica)";
+                statusLbl.innerText = "Escrevendo RAM";
                 statusLbl.className = "sensor-status-label status-sending";
                 
                 const now = new Date();
@@ -993,34 +1098,33 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
                     timestamp: timeStr
                 };
                 
-                // Atualiza o terminal do servidor
+                // Plotar no gráfico realtime
+                pushChartData(sensorId, parseFloat(temperature.toFixed(1)), timeStr);
+                
                 updateServerTerminal();
                 
-                // Mantém o Lock por 1 segundo para visualização didática clara na tela
-                await delay(1000); 
+                // Simula o processamento do Lock (atraso didático)
+                await delay(800); 
                 
-                // Libera o Lock para que outras threads possam processar
                 dbLock.release();
+                // Fim da Zona Crítica
                 
-                // Retorna resposta de sucesso (Ack) para o cliente
-                updateThreadState(currentThreadId, "Idle (Socket Active)", "running");
-                statusLbl.innerText = "Confirmado (Ack)";
+                updateThreadState(currentThreadId, "Socket Ativo", "running");
+                statusLbl.innerText = "Ack Recebido";
                 statusLbl.className = "sensor-status-label status-done";
                 
-                // Intervalo curto entre as leituras do cliente (2 segundos de sleep)
                 if (i < totalLeituras) {
-                    await delay(2000);
+                    await delay(2000); // sleep(2) entre leituras
                 }
             }
             
-            // Encerramento da Simulação de Conexão Limpa
-            statusLbl.innerText = "Conexão Fechada";
+            statusLbl.innerText = "Fechado";
             statusLbl.className = "sensor-status-label status-idle";
             node.classList.remove("active-sending");
             
-            logSystem(`[Rede] Sensor ${sensorId} encerrou a conexão de forma limpa (socket.close()).`, "disconnect");
+            logSystem(`[Rede] Sensor ${sensorId} fechou a conexão de forma limpa (socket.close()).`, "disconnect");
             
-            // Remove a Thread e o sensor do banco em tempo real ao fechar (como no server.py)
+            // Remove o sensor do banco do terminal (assim como no server.py)
             await dbLock.acquire(currentThreadId);
             delete virtualSensorsDatabase[sensorId];
             updateServerTerminal();
@@ -1030,7 +1134,6 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             sendBtn.disabled = false;
         }
 
-        // --- Alternador de Abas de Conteúdo Teórico ---
         function switchTab(evt, tabId) {
             const tabs = document.querySelectorAll(".tab-content");
             tabs.forEach(t => t.classList.remove("active"));
@@ -1042,7 +1145,6 @@ client_socket.sendall(json.dumps(response).encode(<span class="highlight-string"
             evt.currentTarget.classList.add("active");
         }
 
-        // Inicializa o terminal do servidor com a data corrente
         updateServerTerminal();
     </script>
 </body>
